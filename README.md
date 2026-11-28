@@ -1,33 +1,54 @@
 # SECRET SIMILARITY — SEY GAMERZ
 
-## Included
-- `index.html` — game interface and browser-based semantic similarity engine
-- `server.js` — WebSocket room server; room/player state exists in memory only
-- `package.json` — Node dependencies and start command
-- `render.yaml` — Render Web Service blueprint
+## Game package
 
-## Deploy
-1. Extract this ZIP. Upload the **contents** of this folder to the root of a new GitHub repository. `index.html`, `server.js`, `package.json`, and `render.yaml` must be at repository root.
-2. In Render, choose **New + → Blueprint** and connect that GitHub repository. Alternatively choose **New + → Web Service**, select the repo, set Build Command to `npm install`, Start Command to `npm start`, and Health Check Path to `/health`.
-3. Deploy. Open the HTTPS URL Render provides.
-4. Host opens the URL, enters roster and first-round words, creates a room, then shares the URL and room code with players. Players choose Join as player and enter their exact registered names.
+- `index.html` — host/player interfaces, semantic similarity checker, preloaded word banks, public reveal, leaderboard.
+- `server.js` — temporary WebSocket room server.
+- `package.json` — Node.js dependencies.
+- `render.yaml` — Render Web Service configuration.
+- `.gitignore` — common local files to exclude.
 
-## Game rules implemented
-- 20 selectable game-night sets; 10 rounds per set
-- Host enters one private word per player for each round
-- Clues are evaluated with a browser-loaded MiniLM semantic embedding model; threshold is 95% displayed score
-- Below 95%: clue giver tries again; at/above 95%: eligible players can submit one private guess each
-- Guesses are hidden from other players until host reveal
-- Correct guessers each earn +1; if nobody is correct, clue giver earns +1 and continues the turn
-- Scores carry across the 10 rounds of the current game night
-- No player accounts or database; room state is held in server memory and cleared when host ends the room, server restarts, or the four-hour room expiry is reached
+## Official game structure
 
-## Important operating notes
-- Use a Render **Web Service**, not Static Site: this app needs its WebSocket room server.
-- The semantic model is downloaded from a CDN on the host device the first time a clue is checked. Host needs a stable internet connection; allow the model to finish loading before play. Players do not download the AI model.
-- The displayed percentage is a normalized semantic-similarity score, **not** a probability or universal measure of correctness. The 95% game threshold should be play-tested with your word sets and may need calibration.
-- Keep the host browser open throughout the game. If the host disconnects or the Render service restarts, the temporary room ends; no recovery or permanent save is provided by design.
-- Test first with 3–4 phones and a practice round before a tournament. Do not use a high-stakes live event until that test succeeds.
+- 20 selectable sets (each set is a separate game night).
+- 10 rounds in every set.
+- Each set contains a separate preloaded word bank for each round.
+- Each round's bank contains 20 different secret words (4,000 preloaded words across all 20 sets).
+- Host enters player names once when creating the room; maximum 20 players.
+- The same registered players continue through all 10 rounds.
+- When the host starts a round, the system randomly assigns one unique word from that round's bank to each registered player. No manual word entry or re-entry is needed.
+- All registered players must be connected before the host can start a round.
+- Players keep their assigned words private.
 
-## Local test
-Requires Node.js 18+. Run `npm install`, then `npm start`, then open `http://localhost:10000`. For phones on the same Wi-Fi, use the computer's LAN IP and ensure its firewall allows port 10000. WebSocket access over a deployed HTTPS site is automatic (`wss`).
+## Turn and scoring rules
+
+1. The active clue giver has a maximum of 10 clues to reach the 95% semantic similarity threshold.
+2. If the clue giver does not reach 95% within 10 clues, they lose 1 point. The host manually clicks **Next player**.
+3. Once a clue reaches 95%, every eligible player may submit one private guess.
+4. The host clicks **Reveal guessed words**. All connected players see the secret word, all submitted guesses, correct/incorrect status, winner(s) or **NO WINNER**, and the updated leaderboard.
+5. Every correct guesser earns +1 point. If nobody guesses correctly, the clue giver earns +1 point and may continue their turn if they have clues remaining.
+6. After the reveal, the game waits for the host to click **Next player**. It does not move automatically.
+7. Scores carry across all 10 rounds of the selected set.
+8. Ending the session clears temporary game data.
+
+## Deploy with GitHub and Render
+
+1. Extract this ZIP.
+2. Replace the files in the GitHub repository connected to your existing Render Web Service. Keep the files at the repository root.
+3. Commit and push the changes.
+4. Render should redeploy automatically. If not, use **Manual Deploy → Deploy latest commit**.
+5. Reload the website and create a fresh room.
+
+Use a Render **Web Service**, not Static Site:
+- Build command: `npm install`
+- Start command: `npm start`
+- Health check path: `/health`
+- Node.js 18 or later
+
+## Important notes
+
+- This package does not deploy to your Render account automatically.
+- The AI model loads in the host's browser from a CDN; the host needs internet access.
+- The displayed similarity score is a normalized model score, not a probability.
+- Room and player data are held in temporary server memory. A server restart or host disconnect ends the active room.
+- Test with several phones after redeployment before a live event.
