@@ -22,9 +22,9 @@
 
 ## Turn and scoring rules
 
-1. The active clue giver has a maximum of 10 clues to reach the 95% semantic similarity threshold.
-2. If the clue giver does not reach 95% within 10 clues, they lose 1 point. The host manually clicks **Next player**.
-3. Once a clue reaches 95%, every eligible player may submit one private guess.
+1. Each player turn has an automatic 2-minute timer. The active clue giver has a maximum of 10 clues to reach the 90% semantic similarity threshold.
+2. If the 2-minute timer expires, the turn ends and the player loses 1 point. The host manually clicks **Next player**. If the clue giver does not reach 90% within 10 clues, they also lose 1 point.
+3. Once a clue reaches 90%, every eligible player may submit one private guess. The 2-minute timer continues running during the guessing phase.
 4. The host clicks **Reveal guessed words**. All connected players see the secret word, all submitted guesses, correct/incorrect status, winner(s) or **NO WINNER**, and the updated leaderboard.
 5. Every correct guesser earns +1 point. If nobody guesses correctly, the clue giver earns +1 point and may continue their turn if they have clues remaining.
 6. After the reveal, the game waits for the host to click **Next player**. It does not move automatically.
@@ -54,4 +54,4 @@ Use a Render **Web Service**, not Static Site:
 - Test with several phones after redeployment before a live event.
 
 
-Similarity scoring update: clue scores use a recalibrated semantic-relatedness scale. Exact matches score 100; related clues are evaluated by the embedding model on a more practical scale so the 95% acceptance threshold is attainable for strongly related clues. Scores are game ratings, not probabilities. The browser embedding model is not a full human knowledge graph, so obscure or highly context-dependent relationships may still need host judgment.
+Similarity scoring update: clue scores use a recalibrated semantic-relatedness scale. Exact matches score 100; related clues are evaluated by the embedding model on a more practical scale so the 90% acceptance threshold is attainable for strongly related clues. Scores are game ratings, not probabilities. The browser embedding model is not a full human knowledge graph, so obscure or highly context-dependent relationships may still need host judgment.
