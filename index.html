@@ -76,15 +76,16 @@ $('guessAck').textContent='';$('guessInput').value='';
 $('playerMessage').textContent=d.accepted?(d.isMe?'Accepted clue. Waiting for guesses.':'Accepted clue. Submit one private guess.'):(d.attempt>=10?'The 10-clue limit has been reached. Your turn is being closed.':'Guessing remains locked. Clues used: '+d.attempt+'/10.');
 return}
 if(d.type==='timerTick'){$('playerTimer').textContent=d.label||('TIME LEFT: '+d.seconds+'s');return}
+if(d.type==='timerStop'){$('playerTimer').textContent=d.label||'TIMER PAUSED — GUESSING OPEN';return}
 if(d.type==='guessAck'){$('guessAck').textContent=d.text;$('guessForm').classList.add('hidden');return}
 if(d.type==='turnResult'){
-if(d.turnPlayerId&&d.turnPlayerId===playerTurnOwnerId){$('myWord').textContent='Your turn is complete. Waiting for the next player.';myWord='';}
+if(d.turnPlayerId&&d.turnPlayerId===playerId){$('myWord').textContent='Your turn is complete. Waiting for the next player.';myWord='';}
 $('guessForm').classList.add('hidden');$('clueForm').classList.add('hidden');
 renderPublicTurnResult(d);if(d.scores)renderPlayerScores(d.scores);
 $('playerMessage').textContent='The host revealed the guesses and turn result. Check the leaderboard below.';
 return}
 if(d.type==='turnEnded'){
-if(d.turnPlayerId&&d.turnPlayerId===playerTurnOwnerId){$('myWord').textContent='Your turn is complete. Waiting for the next round.';myWord='';}
+if(d.turnPlayerId&&d.turnPlayerId===playerId){$('myWord').textContent='Your turn is complete. Waiting for the next round.';myWord='';}
 $('guessForm').classList.add('hidden');$('clueForm').classList.add('hidden');
 $('playerMessage').textContent=d.text||'This turn has ended. Waiting for the host to select the next player.';
 return}
@@ -147,6 +148,7 @@ phase=accepted?'guess':'clue';
 broadcast({type:'clueResult',word,score,accepted,attempt:clueAttempts,isMe:false,alreadyGuessed:false,history:roundClues});
 sendTo(p.id,{type:'clueResult',word,score,accepted,attempt:clueAttempts,isMe:true,alreadyGuessed:false,history:roundClues});
 if(accepted){
+stopTurnTimer();$('turnTimer').textContent='TIMER PAUSED — GUESSING OPEN';broadcast({type:'timerStop',label:'TIMER PAUSED — GUESSING OPEN'});
 guessMap.clear();
 $('guessStatus').textContent='Accepted clue. Players may submit one private guess each.';
 $('revealBtn').classList.remove('hidden');updateGuessStatus();
@@ -169,8 +171,8 @@ notice('AI similarity check complete.','good')
 }
 function paintTurnTimer(){remainingSeconds=Math.max(0,Math.ceil((turnDeadline-Date.now())/1000));let mm=String(Math.floor(remainingSeconds/60)).padStart(2,'0'),ss=String(remainingSeconds%60).padStart(2,'0'),label='TIME LEFT: '+mm+':'+ss;$('turnTimer').textContent=label;$('playerTimer').textContent=label;broadcast({type:'timerTick',seconds:remainingSeconds,label})}
 function stopTurnTimer(){if(turnTimer){clearInterval(turnTimer);turnTimer=null}turnDeadline=0}
-function startTurnTimer(){stopTurnTimer();remainingSeconds=120;turnDeadline=Date.now()+120000;paintTurnTimer();turnTimer=setInterval(()=>{if(phase!=='clue'&&phase!=='guess'){stopTurnTimer();return}paintTurnTimer();if(Date.now()>=turnDeadline)expireTurn()},1000)}
-function expireTurn(){if(phase!=='clue'&&phase!=='guess')return;stopTurnTimer();let giver=roster[turnIndex];if(!giver)return;giver.score--;phase='timeout';$('revealBtn').classList.add('hidden');$('turnInfo').textContent=giver.name+' ran out of time. −1 point. Click Next player when ready.';$('guessStatus').textContent='Time expired. The turn is over; the host must select the next player.';$('revealed').innerHTML='';let msg=document.createElement('div');msg.className='status bad';msg.textContent=giver.name+' −1 point: the 2-minute turn timer expired.';$('revealed').appendChild(msg);broadcast({type:'turnEnded',turnPlayerId:giver.id,text:giver.name+' ran out of time. Their turn has ended and they lost 1 point. Waiting for the host to select the next player.',timeout:true,penalty:-1});renderScores();broadcast({type:'scores',scores:scoreSnapshot()});$('nextPlayerBtn').classList.remove('hidden')}
+function startTurnTimer(){stopTurnTimer();remainingSeconds=120;turnDeadline=Date.now()+120000;paintTurnTimer();turnTimer=setInterval(()=>{if(phase!=='clue'){stopTurnTimer();return}paintTurnTimer();if(Date.now()>=turnDeadline)expireTurn()},1000)}
+function expireTurn(){if(phase!=='clue')return;stopTurnTimer();let giver=roster[turnIndex];if(!giver)return;giver.score--;phase='timeout';$('revealBtn').classList.add('hidden');$('turnInfo').textContent=giver.name+' ran out of time. −1 point. Click Next player when ready.';$('guessStatus').textContent='Time expired. The turn is over; the host must select the next player.';$('revealed').innerHTML='';let msg=document.createElement('div');msg.className='status bad';msg.textContent=giver.name+' −1 point: the 2-minute turn timer expired.';$('revealed').appendChild(msg);broadcast({type:'turnEnded',turnPlayerId:giver.id,text:giver.name+' ran out of time. Their turn has ended and they lost 1 point. Waiting for the host to select the next player.',timeout:true,penalty:-1});renderScores();broadcast({type:'scores',scores:scoreSnapshot()});$('nextPlayerBtn').classList.remove('hidden')}
 function scoreSnapshot(){return roster.map(p=>({id:p.id,name:p.name,score:p.score}))}
 function updateGuessStatus(){let eligible=roster.filter((p,i)=>i!==turnIndex&&p.online).length;$('guessStatus').textContent=guessMap.size+' private guess(es) received. '+eligible+' eligible player(s) connected. Host controls reveal.'}
 function startRound(){
