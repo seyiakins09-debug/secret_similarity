@@ -52,3 +52,6 @@ Use a Render **Web Service**, not Static Site:
 - The displayed similarity score is a normalized model score, not a probability.
 - Room and player data are held in temporary server memory. A server restart or host disconnect ends the active room.
 - Test with several phones after redeployment before a live event.
+
+
+Similarity scoring update: clue scores use a recalibrated semantic-relatedness scale. Exact matches score 100; related clues are evaluated by the embedding model on a more practical scale so the 95% acceptance threshold is attainable for strongly related clues. Scores are game ratings, not probabilities. The browser embedding model is not a full human knowledge graph, so obscure or highly context-dependent relationships may still need host judgment.

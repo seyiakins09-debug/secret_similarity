@@ -11,7 +11,16 @@ button{border:0;border-radius:10px;padding:11px 15px;background:linear-gradient(
 <script type="module">
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
 env.allowLocalModels=false; env.useBrowserCache=true;
-window.SS_AI={pipeline,ready:false,model:null,loading:null,async init(){if(this.ready)return true;if(this.loading)return this.loading;this.loading=(async()=>{this.model=await pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{quantized:true});this.ready=true;return true})().catch(e=>{this.loading=null;throw e});return this.loading},async vector(s){await this.init();let o=await this.model(s,{pooling:'mean',normalize:true});return Array.from(o.data)},async score(a,b){let [x,y]=await Promise.all([this.vector(a),this.vector(b)]);let c=x.reduce((v,n,i)=>v+n*y[i],0);return Math.max(0,Math.min(100,Math.round((c-.20)/.60*100)))}};
+window.SS_AI={pipeline,ready:false,model:null,loading:null,async init(){if(this.ready)return true;if(this.loading)return this.loading;this.loading=(async()=>{this.model=await pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{quantized:true});this.ready=true;return true})().catch(e=>{this.loading=null;throw e});return this.loading},async vector(s){await this.init();let o=await this.model(s,{pooling:'mean',normalize:true});return Array.from(o.data)},async score(a,b){
+// Calibrated semantic relatedness scale: the previous .20-.80 cosine
+// window made the 95% gate unrealistically difficult for valid related clues.
+// Exact matches are always 100; other scores use a more practical semantic range.
+const clean=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+if(clean(a)===clean(b))return 100;
+let [x,y]=await Promise.all([this.vector(a),this.vector(b)]);
+let c=x.reduce((v,n,i)=>v+n*y[i],0);
+return Math.max(0,Math.min(100,Math.round((c-.12)/.48*100)));
+}};
 </script></head><body>
 <header><div class="eyebrow">SEY GAMERZ ORIGINAL</div><h1>SECRET SIMILARITY</h1><p>The word is hidden. The clue is given. The battle is on.</p></header>
 <main>
